@@ -1,9 +1,9 @@
 categories = [
   { key: "avatar", icon: "user", position: 10 },
-  { key: "subject", icon: "scan-face", position: 20 },
-  { key: "photographer", icon: "camera", position: 30 },
-  { key: "world", icon: "globe", position: 40 },
-  { key: "outfit", icon: "shirt", position: 50 }
+  { key: "outfit", icon: "shirt", position: 20 },
+  { key: "world", icon: "globe", position: 30 },
+  { key: "photographer", icon: "camera", position: 40 },
+  { key: "subject", icon: "scan-face", position: 50 }
 ]
 
 names = {
