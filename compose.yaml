@@ -1,0 +1,56 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+      args:
+        RUBY_VERSION: 4.0.1
+    container_name: avatar_detective_web
+    command: bash -lc "rm -f tmp/pids/server.pid && ./bin/rails server -b 0.0.0.0 -p 3000"
+    environment:
+      RAILS_ENV: development
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USERNAME: avatar_detective
+      DATABASE_PASSWORD: password
+      DATABASE_NAME: avatar_detective_development
+      DATABASE_TEST_NAME: avatar_detective_test
+      TZ: Asia/Tokyo
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/rails
+      - bundle_data:/usr/local/bundle
+      - rails_tmp:/rails/tmp
+      - rails_log:/rails/log
+    depends_on:
+      db:
+        condition: service_healthy
+    stdin_open: true
+    tty: true
+
+  db:
+    image: postgres:16-alpine
+    container_name: avatar_detective_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: avatar_detective
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: avatar_detective_development
+      TZ: Asia/Tokyo
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U avatar_detective -d avatar_detective_development"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
+  bundle_data:
+  rails_tmp:
+  rails_log:

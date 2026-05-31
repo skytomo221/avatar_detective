@@ -1,24 +1,42 @@
 # syntax=docker/dockerfile:1
 # check=error=true
 
-# This Dockerfile is designed for production, not development. Use with Kamal or build'n'run by hand:
-# docker build -t avatar_detective .
-# docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> --name avatar_detective avatar_detective
+# This Dockerfile supports both production and development.
+#
+# Production:
+#   docker build -t avatar_detective .
+#
+# Development with docker compose:
+#   docker compose up --build
 
-# For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
-
-# Make sure RUBY_VERSION matches the Ruby version in .ruby-version
 ARG RUBY_VERSION=4.0.1
+
+# ----------------------------
+# Base image for production
+# ----------------------------
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 
 # Rails app lives here
 WORKDIR /rails
 
-# Install base packages
+# Runtime packages
+# - libpq5 / postgresql-client: PostgreSQL / pg gem runtime
+# - libvips: Rails image processing
+# - exiftool: image metadata extraction
+# - pngquant: PNG compression
+# - file: file type inspection
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y curl libjemalloc2 libvips sqlite3 && \
-    ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so && \
-    rm -rf /var/lib/apt/lists /var/cache/apt/archives
+    apt-get install --no-install-recommends -y \
+      curl \
+      file \
+      exiftool \
+      libjemalloc2 \
+      libpq5 \
+      libvips \
+      pngquant \
+      postgresql-client \
+    && ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so \
+    && rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 # Set production environment variables and enable jemalloc for reduced memory usage and latency.
 ENV RAILS_ENV="production" \
@@ -27,16 +45,69 @@ ENV RAILS_ENV="production" \
     BUNDLE_WITHOUT="development" \
     LD_PRELOAD="/usr/local/lib/libjemalloc.so"
 
-# Throw-away build stage to reduce size of final image
+
+# ----------------------------
+# Development image
+# ----------------------------
+FROM docker.io/library/ruby:$RUBY_VERSION-slim AS development
+
+WORKDIR /rails
+
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y \
+      bash \
+      build-essential \
+      curl \
+      file \
+      git \
+      libpq-dev \
+      libvips \
+      libyaml-dev \
+      pkg-config \
+      postgresql-client \
+      exiftool \
+      pngquant \
+    && rm -rf /var/lib/apt/lists /var/cache/apt/archives
+
+ENV RAILS_ENV="development" \
+    BUNDLE_PATH="/usr/local/bundle" \
+    BUNDLE_JOBS="4" \
+    BUNDLE_RETRY="3"
+
+COPY Gemfile Gemfile.lock ./
+
+RUN bundle install
+
+COPY . .
+
+RUN chmod +x bin/* && \
+    sed -i "s/\r$//g" bin/* && \
+    sed -i 's/ruby\.exe$/ruby/' bin/*
+
+EXPOSE 3000
+
+CMD ["bash", "-lc", "rm -f tmp/pids/server.pid && ./bin/rails server -b 0.0.0.0 -p 3000"]
+
+
+# ----------------------------
+# Production build stage
+# ----------------------------
 FROM base AS build
 
-# Install packages needed to build gems
+# Build packages
+# - libpq-dev: pg gem build
+# - libyaml-dev: psych / yaml related native build
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y build-essential git libvips libyaml-dev pkg-config && \
-    rm -rf /var/lib/apt/lists /var/cache/apt/archives
+    apt-get install --no-install-recommends -y \
+      build-essential \
+      git \
+      libpq-dev \
+      libvips \
+      libyaml-dev \
+      pkg-config \
+    && rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 # Install application gems
-COPY vendor/* ./vendor/
 COPY Gemfile Gemfile.lock ./
 
 RUN bundle install && \
@@ -60,14 +131,15 @@ RUN chmod +x bin/* && \
 RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
 
 
-
-
-# Final stage for app image
+# ----------------------------
+# Production final image
+# ----------------------------
 FROM base
 
 # Run and own only the runtime files as a non-root user for security
 RUN groupadd --system --gid 1000 rails && \
     useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash
+
 USER 1000:1000
 
 # Copy built artifacts: gems, application
