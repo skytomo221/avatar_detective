@@ -43,7 +43,7 @@ module Admin
     private
 
     def set_submission
-      @submission = Submission.find(params[:id])
+      @submission = Submission.find_by!(uuid: params[:id])
     end
   end
 end

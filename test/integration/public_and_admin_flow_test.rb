@@ -64,6 +64,16 @@ class PublicAndAdminFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "admin can open submission detail through uuid url" do
+    submission = Submission.create!
+
+    log_in(@model)
+    get admin_submission_path(submission)
+
+    assert_response :success
+    assert_includes response.body, submission.uuid
+  end
+
   private
 
   def log_in(user)
