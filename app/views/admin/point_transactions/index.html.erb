@@ -1,0 +1,31 @@
+<h1>ポイント履歴</h1>
+
+<% if current_user.administrator? %>
+  <section class="panel">
+    <h2>手動調整</h2>
+    <%= form_with url: admin_point_transactions_path do |form| %>
+      <%= select_tag :user_id, options_from_collection_for_select(@users, :id, :display_name) %>
+      <%= number_field_tag :points, nil, required: true %>
+      <%= text_field_tag :note, nil, placeholder: "理由" %>
+      <%= form.submit "調整" %>
+    <% end %>
+  </section>
+<% end %>
+
+<table>
+  <thead>
+    <tr><th>ID</th><th>user</th><th>reason</th><th>points</th><th>created</th><th></th></tr>
+  </thead>
+  <tbody>
+    <% @point_transactions.each do |transaction| %>
+      <tr>
+        <td><%= transaction.id %></td>
+        <td><%= transaction.user.display_name %></td>
+        <td><%= transaction.reason %></td>
+        <td><%= transaction.points %></td>
+        <td><%= format_datetime(transaction.created_at) %></td>
+        <td><%= link_to "詳細", admin_point_transaction_path(transaction) %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

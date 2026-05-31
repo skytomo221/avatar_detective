@@ -1,0 +1,172 @@
+ja: &ja
+  time:
+    formats:
+      short: "%Y-%m-%d %H:%M"
+  app:
+    name: "Avatar Detective"
+  locales:
+    ja: "日本語"
+    en: "English"
+    ko: "한국어"
+    zh: "中文"
+  statuses:
+    answer_slot:
+      queued: "判定キュー待ち"
+      processing: "判定中"
+      unknown: "判定不能"
+      answered: "回答済み"
+      skipped: "対象外"
+    submission:
+      removed: "削除済み"
+      gone: "画像削除済み"
+      processing: "判定中"
+      queued: "判定キュー待ち"
+      skipped: "対象外"
+      answered: "回答済み"
+      unknown: "判定不能"
+  errors:
+    messages:
+      image_required: "画像を選択してください"
+      image_too_large: "ファイルサイズが上限を超えています"
+      unsupported_image_type: "JPEGまたはPNG画像を投稿してください"
+      image_unreadable: "画像として読み込めませんでした"
+      submission_failed: "投稿に失敗しました"
+      too_many_requests: "短時間に操作が多すぎます。しばらく待ってから再試行してください"
+      invalid_agreement_target: "同意対象が正しくありません"
+      self_agreement: "自分自身の回答や判断には同意できません"
+  cases:
+    created: "案件を作成しました"
+    new_title: "VRChatスクリーンショットを投稿"
+    show_title: "案件"
+    gone_title: "この案件は利用できません"
+  abuse_reports:
+    created: "通報を受け付けました"
+  admin:
+    nav:
+      dashboard: "ダッシュボード"
+      submissions: "案件"
+      users: "ユーザー"
+      answer_categories: "カテゴリ"
+      activity_logs: "活動ログ"
+      point_transactions: "ポイント"
+    sessions:
+      login: "ログイン"
+      logout: "ログアウト"
+      login_required: "ログインしてください"
+      forbidden: "権限がありません"
+      created: "ログインしました"
+      destroyed: "ログアウトしました"
+      invalid: "ログインIDまたはパスワードが正しくありません"
+    submissions:
+      image_purged: "画像を削除しました"
+      removed: "案件を削除済み扱いにしました"
+    answer_slots:
+      updated: "回答枠を更新しました"
+    answers:
+      created: "回答を作成しました"
+      updated: "回答を更新しました"
+      deleted: "回答を削除しました"
+    metadata_candidates:
+      adopted: "候補を採用しました"
+      ignored: "候補を無視しました"
+    agreements:
+      created: "同意しました"
+      deleted: "同意を削除しました"
+    users:
+      created: "ユーザーを作成しました"
+      updated: "ユーザーを更新しました"
+      disabled: "ユーザーを停止しました"
+    answer_categories:
+      created: "カテゴリを作成しました"
+      updated: "カテゴリを更新しました"
+      disabled: "カテゴリを無効化しました"
+    point_transactions:
+      created: "ポイントを調整しました"
+en:
+  time:
+    formats:
+      short: "%Y-%m-%d %H:%M"
+  app:
+    name: "Avatar Detective"
+  locales:
+    ja: "日本語"
+    en: "English"
+    ko: "한국어"
+    zh: "中文"
+  statuses:
+    answer_slot:
+      queued: "Waiting"
+      processing: "In progress"
+      unknown: "Unknown"
+      answered: "Answered"
+      skipped: "Not applicable"
+    submission:
+      removed: "Removed"
+      gone: "Image removed"
+      processing: "In progress"
+      queued: "Waiting"
+      skipped: "Not applicable"
+      answered: "Answered"
+      unknown: "Unknown"
+  errors:
+    messages:
+      image_required: "Please choose an image"
+      image_too_large: "The file is too large"
+      unsupported_image_type: "Please upload a JPEG or PNG image"
+      image_unreadable: "The image could not be read"
+      submission_failed: "The submission failed"
+      too_many_requests: "Too many requests. Please try again later"
+      invalid_agreement_target: "The agreement target is invalid"
+      self_agreement: "You cannot agree with your own answer or judgment"
+  cases:
+    created: "Case created"
+    new_title: "Submit a VRChat screenshot"
+    show_title: "Case"
+    gone_title: "This case is unavailable"
+  abuse_reports:
+    created: "Report received"
+  admin:
+    nav:
+      dashboard: "Dashboard"
+      submissions: "Cases"
+      users: "Users"
+      answer_categories: "Categories"
+      activity_logs: "Activity"
+      point_transactions: "Points"
+    sessions:
+      login: "Login"
+      logout: "Logout"
+      login_required: "Please log in"
+      forbidden: "Forbidden"
+      created: "Logged in"
+      destroyed: "Logged out"
+      invalid: "Invalid login ID or password"
+    submissions:
+      image_purged: "Image purged"
+      removed: "Case removed"
+    answer_slots:
+      updated: "Answer slot updated"
+    answers:
+      created: "Answer created"
+      updated: "Answer updated"
+      deleted: "Answer deleted"
+    metadata_candidates:
+      adopted: "Candidate adopted"
+      ignored: "Candidate ignored"
+    agreements:
+      created: "Agreement created"
+      deleted: "Agreement deleted"
+    users:
+      created: "User created"
+      updated: "User updated"
+      disabled: "User disabled"
+    answer_categories:
+      created: "Category created"
+      updated: "Category updated"
+      disabled: "Category disabled"
+    point_transactions:
+      created: "Points adjusted"
+ko:
+  <<: *ja
+zh:
+  <<: *ja

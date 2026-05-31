@@ -1,0 +1,32 @@
+<% content_for :title, t("cases.new_title") %>
+
+<section class="panel">
+  <h1><%= t("cases.new_title") %></h1>
+  <p>VRChatのスクリーンショットを1枚投稿すると、探偵モデルが人力でアバター、被写体、撮影者、ワールド、衣装などを推定します。</p>
+
+  <%= form_with url: cases_path(locale: I18n.locale), multipart: true do |form| %>
+    <div>
+      <%= form.label :image, "画像 (JPEG / PNG, 10MBまで)" %>
+      <%= form.file_field :image, accept: "image/jpeg,image/png", required: true %>
+    </div>
+
+    <div>
+      <%= form.label :note, "補足メモ" %>
+      <%= form.text_area :note, rows: 4 %>
+    </div>
+
+    <%= form.submit "投稿する" %>
+  <% end %>
+</section>
+
+<section class="panel">
+  <h2>投稿前に確認してください</h2>
+  <ul>
+    <li>個人情報や機密情報が写っている画像は投稿しないでください。</li>
+    <li>晒し、嫌がらせ、追跡、攻撃を目的とした投稿は禁止です。</li>
+    <li>NSFW画像や不適切な画像は投稿しないでください。</li>
+    <li>回答は探偵モデルによる推定であり、正確性を保証するものではありません。</li>
+    <li>投稿画像を機械学習モデルの学習・訓練に使用することはありません。</li>
+    <li>投稿画像を外部の画像認識AI・生成AIサービスへ送信して判定することはありません。</li>
+  </ul>
+</section>

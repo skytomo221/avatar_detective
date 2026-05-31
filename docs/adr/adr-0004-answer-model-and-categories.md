@@ -82,17 +82,22 @@ Submission
 `answer_categories` は以下のカラムを持つ。
 
 - `id`
-- `name`
+- `key`
 - `icon`
 - `position`
+- `active`
 - `created_at`
 - `updated_at`
 
-`name` はカテゴリ名である。
+`key` は実装上の安定識別子である。
+
+表示名は `AnswerCategoryName` で言語別に管理する。
 
 `icon` は表示用のアイコン識別子である。
 
 `position` は表示順である。
+
+`active` は有効カテゴリかどうかを表す。
 
 カテゴリは固定値としてコードに埋め込まず、テーブルで管理する。
 
@@ -106,6 +111,18 @@ Submission
 - 使用ギミック
 
 ただし、MVPでは初期カテゴリ5種類に限定する。
+
+初期カテゴリの `key` は以下とする。
+
+```txt
+avatar
+subject
+photographer
+world
+outfit
+```
+
+初期表示名は `answer_category_names` に `ja`, `en`, `ko`, `zh` で保存する。
 
 ## Answer Slots
 
@@ -240,9 +257,9 @@ enum :status, {
 - `id`
 - `answer_slot_id`
 - `answered_by_id`
+- `metadata_candidate_id`
 - `name`
 - `url`
-- `note`
 - `confidence`
 - `position`
 - `target_label`
@@ -256,8 +273,6 @@ enum :status, {
 `name` は回答名である。
 
 `url` は回答に関連するURLである。
-
-`note` は回答者向け、または管理用の補足である。
 
 `confidence` は確信度である。
 
@@ -279,6 +294,12 @@ enum :status, {
 `name` は必須とする。
 
 `url` は任意とする。
+
+`metadata_candidate_id` は任意とし、メタデータ候補を採用して作られた回答の由来を表す。
+
+MVPでは `answers.note` は作らない。
+
+回答ごとの非公開補足は、必要に応じて `AnswerSlot.note` や `ActivityLog.metadata` に寄せる。
 
 `confidence` は任意とする。
 
@@ -329,6 +350,7 @@ end
 
 ```rb
 class AnswerCategory < ApplicationRecord
+  has_many :answer_category_names, dependent: :destroy
   has_many :answer_slots, dependent: :destroy
   has_many :answers, through: :answer_slots
 end
@@ -386,6 +408,8 @@ class Submission < ApplicationRecord
 
   def create_default_answer_slots
     AnswerCategory.order(:position).find_each do |category|
+      next unless category.active?
+
       answer_slots.create!(
         answer_category: category,
         status: :queued
@@ -439,7 +463,6 @@ ApplicationRecord.transaction do
     answered_by: current_user,
     name: params[:name],
     url: params[:url],
-    note: params[:note],
     confidence: params[:confidence],
     position: params[:position],
     target_label: params[:target_label]

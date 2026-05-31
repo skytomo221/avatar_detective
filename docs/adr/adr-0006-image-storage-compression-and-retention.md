@@ -90,7 +90,7 @@ Submissionに添付
 
 画像削除後に `/cases/:uuid` へアクセスされた場合は、HTTP `410 Gone` を返す。
 
-`401 Gone` ではなく、HTTPステータスとしては `410 Gone` を使う。
+HTTP `401 Unauthorized` ではなく、削除済みリソースを表す `410 Gone` を使う。
 
 `401` は認証失敗を表す `Unauthorized` であり、削除済みリソースには使わない。
 
@@ -318,6 +318,7 @@ skipped
 completed_at <= 1.week.ago
 image_purged_at IS NULL
 image attached
+removed_at IS NULL
 ```
 
 削除後、`image_purged_at` に現在時刻を保存する。
@@ -328,8 +329,9 @@ image attached
 
 - `expired`
 - `nsfw`
-- `manual`
 - `abuse`
+- `privacy`
+- `manual`
 
 ## Purge Job
 
@@ -345,12 +347,13 @@ PurgeCompletedSubmissionImagesJob
 
 ```rb
 class PurgeCompletedSubmissionImagesJob < ApplicationJob
-  queue_as :default
+  queue_as :maintenance
 
   def perform
     Submission
       .where.not(completed_at: nil)
       .where(image_purged_at: nil)
+      .where(removed_at: nil)
       .where(completed_at: ..1.week.ago)
       .find_each do |submission|
         next unless submission.image.attached?
@@ -465,8 +468,9 @@ MVPで追加を検討するカラムは以下である。
 ```txt
 expired
 nsfw
-manual
 abuse
+privacy
+manual
 ```
 
 `image_purged_by_id` は、手動削除した `User` を表す。

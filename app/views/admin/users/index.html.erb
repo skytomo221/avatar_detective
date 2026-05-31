@@ -1,0 +1,22 @@
+<h1>ユーザー</h1>
+
+<p><%= link_to "新規作成", new_admin_user_path, class: "button" %></p>
+
+<table>
+  <thead>
+    <tr><th>ID</th><th>login_id</th><th>表示名</th><th>role</th><th>points</th><th>disabled</th><th></th></tr>
+  </thead>
+  <tbody>
+    <% @users.each do |user| %>
+      <tr>
+        <td><%= user.id %></td>
+        <td><%= user.login_id %></td>
+        <td><%= user.display_name %></td>
+        <td><%= user.role %></td>
+        <td><%= user.points %></td>
+        <td><%= format_datetime(user.disabled_at) %></td>
+        <td><%= link_to "詳細", admin_user_path(user) %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

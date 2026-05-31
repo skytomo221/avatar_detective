@@ -38,7 +38,7 @@ skipped
 
 したがって、画像削除はリクエスト・レスポンス内で即時に行う処理ではなく、定期的に実行される保守処理として扱う必要がある。
 
-一方で、投稿時の画像処理を安易にバックグラウンドジョブへ移すと、元画像の一時保存期間、失敗時の復旧、投稿者に見せる中間状態、`Submission.status` の責務が複雑になる。
+一方で、投稿時の画像処理を安易にバックグラウンドジョブへ移すと、元画像の一時保存期間、失敗時の復旧、投稿者に見せる中間状態、案件の表示用状態の責務が複雑になる。
 
 このADRでは、`avatar_detective` におけるバックグラウンドジョブ基盤、MVPでバックグラウンドジョブ化する処理、同期処理として残す処理、ジョブの失敗時の扱い、定期実行方針を定義する。
 
@@ -66,6 +66,7 @@ PurgeCompletedSubmissionImagesJob
 completed_at <= 1.week.ago
 image_purged_at IS NULL
 image attached
+removed_at IS NULL
 ```
 
 画像削除後は、`image_purged_at` に削除時刻を記録する。
@@ -212,7 +213,7 @@ Active Storageへの保存
 
 * 元画像を永続保存しない設計と整合する
 * 投稿完了時点で案件ページを表示可能にできる
-* `Submission.status` にアップロード処理状態を混ぜずに済む
+* 案件全体の表示用状態にアップロード処理状態を混ぜずに済む
 * 失敗時に投稿を完了させない判断ができる
 * ジョブ失敗によって画像がない案件が残ることを避けやすい
 * MVPの実装を小さく保てる
@@ -234,17 +235,17 @@ Active Storageへの保存
 * 画像処理失敗時の公開表示
 * `Submission` 作成済みだが画像未保存の状態
 * `AnswerSlot` 作成済みだが画像未確認の状態
-* `Submission.status` とは別のアップロード処理状態
+* 案件全体の表示用状態とは別のアップロード処理状態
 * 失敗したジョブの再実行可否
 * 元画像削除タイミング
 
-既存設計では、`Submission.status` は `AnswerSlot.status` から集約される判定状態である。
+既存設計では、案件全体の表示用状態は `AnswerSlot.status` から算出される。
 
-画像アップロード処理中、画像処理失敗、圧縮失敗などの状態を `Submission.status` に混ぜると、判定状態とアップロード状態の責務が混ざる。
+画像アップロード処理中、画像処理失敗、圧縮失敗などの状態を案件全体の表示用状態に混ぜると、判定状態とアップロード状態の責務が混ざる。
 
 そのため、MVPでは投稿時処理を同期処理として扱う。
 
-将来的に非同期化が必要になった場合は、`Submission.status` とは別に以下のようなカラムを検討する。
+将来的に非同期化が必要になった場合は、案件全体の表示用状態とは別に以下のようなカラムを検討する。
 
 ```txt
 upload_status
@@ -273,6 +274,7 @@ image_processing_error_code
 completed_at <= 1.week.ago
 image_purged_at IS NULL
 image attached
+removed_at IS NULL
 ```
 
 概念例は以下である。
@@ -287,6 +289,7 @@ class PurgeCompletedSubmissionImagesJob < ApplicationJob
     Submission
       .where.not(completed_at: nil)
       .where(image_purged_at: nil)
+      .where(removed_at: nil)
       .where(completed_at: ..1.week.ago)
       .find_each do |submission|
         purge_submission_image(submission)
@@ -451,7 +454,7 @@ MVPで必須なのは、期限切れによる画像削除である。
 
 `ActivityLog.metadata` には、秘密情報、生画像、不要な個人情報を保存しない。
 
-## Interaction with Submission Status
+## Interaction with Submission Completion
 
 `PurgeCompletedSubmissionImagesJob` は、`Submission.completed_at` を画像削除条件として使う。
 
@@ -459,9 +462,9 @@ MVPで必須なのは、期限切れによる画像削除である。
 
 ジョブは、`AnswerSlot.status` を直接変更しない。
 
-ジョブは、`Submission.status` を直接再集約しない。
+ジョブは、案件全体の表示用状態を直接再集約しない。
 
-MVPでは、状態変更時にアプリケーション側で `Submission.status` と `completed_at` を更新する。
+MVPでは、状態変更時にアプリケーション側で `completed_at` を更新し、表示用状態は必要なタイミングで算出する。
 
 バックグラウンドジョブは、その結果を前提に画像削除を行う。
 
@@ -473,7 +476,7 @@ MVPでは、状態変更時にアプリケーション側で `Submission.status`
 RecomputeSubmissionStatusesJob
 ```
 
-このジョブは、`AnswerSlot.status` 群から `Submission.status` と `completed_at` を再計算する保守ジョブである。
+このジョブは、`AnswerSlot.status` 群から `completed_at` を再計算する保守ジョブである。
 
 MVPでは必須にしない。
 
@@ -594,9 +597,9 @@ MVPでは必須にしない。
 
 ### RecomputeSubmissionStatusesJob
 
-`AnswerSlot.status` 群から `Submission.status` と `completed_at` を再集約する保守ジョブである。
+`AnswerSlot.status` 群から `completed_at` を再計算する保守ジョブである。
 
-通常フローでは、状態変更時に即時再集約する。
+通常フローでは、状態変更時に即時再計算する。
 
 そのため、MVPでは必須にしない。
 
@@ -710,7 +713,7 @@ Active JobとSolid Queueを使うことで、Rails標準の仕組みに乗りつ
 * MVPでRedisやSidekiqを必須にしなくてよい
 * 画像削除を定期ジョブとして安全に扱える
 * 投稿時処理を同期に保つことで、元画像の一時扱いを単純にできる
-* `Submission.status` にアップロード処理状態を混ぜずに済む
+* 案件全体の表示用状態にアップロード処理状態を混ぜずに済む
 * 案件完了後1週間の画像削除方針を実装しやすい
 * ジョブを冪等にする方針を明確にできる
 * 将来的な通知、整合性修復、ポイント再計算に拡張しやすい

@@ -1,0 +1,25 @@
+<h1>回答カテゴリ</h1>
+
+<p><%= link_to "新規作成", new_admin_answer_category_path, class: "button" %></p>
+
+<table>
+  <thead>
+    <tr><th>key</th><th>表示名</th><th>icon</th><th>position</th><th>active</th><th></th></tr>
+  </thead>
+  <tbody>
+    <% @answer_categories.each do |category| %>
+      <tr>
+        <td><%= category.key %></td>
+        <td>
+          <% category.answer_category_names.sort_by(&:lang).each do |name| %>
+            <div><%= name.lang %>: <%= name.name %></div>
+          <% end %>
+        </td>
+        <td><%= category.icon %></td>
+        <td><%= category.position %></td>
+        <td><%= category.active %></td>
+        <td><%= link_to "編集", edit_admin_answer_category_path(category) %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

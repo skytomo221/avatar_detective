@@ -1,0 +1,11 @@
+<section class="panel">
+  <h1>ポイント履歴 #<%= @point_transaction.id %></h1>
+  <div class="meta-list">
+    <strong>user</strong><span><%= @point_transaction.user.display_name %></span>
+    <strong>reason</strong><span><%= @point_transaction.reason %></span>
+    <strong>points</strong><span><%= @point_transaction.points %></span>
+    <strong>activity_log</strong><span><%= @point_transaction.activity_log_id || "-" %></span>
+    <strong>created</strong><span><%= format_datetime(@point_transaction.created_at) %></span>
+  </div>
+  <pre><%= JSON.pretty_generate(@point_transaction.metadata) %></pre>
+</section>

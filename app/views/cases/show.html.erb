@@ -1,0 +1,53 @@
+<% content_for :title, "#{t("cases.show_title")} #{@submission.uuid}" %>
+
+<section class="grid two-column">
+  <div class="panel">
+    <h1><%= t("cases.show_title") %></h1>
+    <p><span class="status"><%= submission_status_label(@submission.computed_status) %></span></p>
+
+    <% if @submission.image.attached? %>
+      <%= image_tag @submission.image, class: "case-image", alt: "submitted image" %>
+    <% else %>
+      <p>画像はありません。</p>
+    <% end %>
+
+    <p>この回答は探偵モデルによる推定であり、正確性を保証するものではありません。</p>
+
+    <p>
+      <%= link_to "通報または削除依頼", new_case_abuse_report_path(@submission, locale: I18n.locale) %>
+      <% if current_user&.model? || current_user&.administrator? %>
+        / <%= link_to "管理画面で開く", admin_submission_path(@submission, locale: I18n.locale) %>
+      <% end %>
+    </p>
+  </div>
+
+  <div class="cards">
+    <% @answer_slots.each do |slot| %>
+      <article class="card">
+        <h2><%= answer_category_name(slot.answer_category) %></h2>
+        <p><span class="status"><%= answer_slot_status_label(slot.status) %></span></p>
+
+        <% if slot.answers.any? %>
+          <ul>
+            <% slot.answers.sort_by { |answer| [answer.position || 999, answer.id] }.each do |answer| %>
+              <li>
+                <% if answer.target_label.present? %>
+                  <strong><%= answer.target_label %>:</strong>
+                <% end %>
+                <%= answer.name %>
+                <% if answer.url.present? %>
+                  <%= link_to "URL", answer.url, rel: "nofollow noopener", target: "_blank" %>
+                <% end %>
+                <% if answer.confidence.present? %>
+                  (<%= answer.confidence %>%)
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p>まだ回答はありません。</p>
+        <% end %>
+      </article>
+    <% end %>
+  </div>
+</section>

@@ -42,14 +42,15 @@ Accepted
 
 1. 画像を受け取る
 2. 画像形式とファイルサイズを検証する
-3. 圧縮前の画像からメタデータを抽出する
-4. メタデータ由来の回答候補を作成する
-5. 画像を圧縮する
-6. 圧縮済み画像を保存する
-7. `Submission` を作成する
-8. UUIDを発行する
-9. 回答カテゴリごとの回答枠を作成する
-10. `/cases/:uuid` にリダイレクトする
+3. `Submission` を作成する
+4. UUIDを発行する
+5. 回答カテゴリごとの回答枠を作成する
+6. 圧縮前の画像からメタデータを抽出する
+7. メタデータ由来の回答候補を作成する
+8. 画像を圧縮する
+9. 圧縮済み画像をActive Storageにattachする
+10. 元画像の一時ファイルを削除する
+11. `/cases/:uuid` にリダイレクトする
 
 ただし、画像保存、画像圧縮、メタデータ抽出、回答枠の詳細設計は別ADRで扱う。
 
@@ -119,11 +120,14 @@ end
 
 * `id`
 * `uuid`
-* `status`
 * `submitted_at`
-* `processing_started_at`
 * `completed_at`
 * `image_purged_at`
+* `image_purge_reason`
+* `image_purged_by_id`
+* `removed_at`
+* `removed_reason`
+* `removed_by_id`
 * `note`
 * `created_at`
 * `updated_at`
@@ -134,9 +138,9 @@ end
 
 `uuid` は必須かつ一意とする。
 
-`status` は案件全体の大まかな状態を表す。
+MVPでは `submissions.status` は持たない。
 
-カテゴリごとの回答状態は `AnswerSlot` 側で管理する。
+カテゴリごとの回答状態は `AnswerSlot.status` 側で管理し、案件全体の表示用状態は `AnswerSlot` 群から算出する。
 
 ## UUID
 
@@ -181,7 +185,8 @@ MVPでは以下を許可する。
 
 * PNG
 * JPEG
-* WebP
+
+WebP、GIF、BMP、HEIC、AVIF、SVG、動画ファイル、その他の形式はMVPでは受け付けない。
 
 ファイルサイズには上限を設ける。
 
@@ -206,17 +211,17 @@ CasesController#create
   ↓
 画像検証
   ↓
+Submission作成
+  ↓
+AnswerSlot作成
+  ↓
 メタデータ抽出
   ↓
 メタデータ候補作成
   ↓
 画像圧縮
   ↓
-Active Storageへ保存
-  ↓
-Submission作成
-  ↓
-AnswerSlot作成
+Active Storageへattach
   ↓
 /cases/:uuid へリダイレクト
 ```
@@ -272,7 +277,7 @@ AnswerSlot作成
 
 ## Public Status Display
 
-案件全体の状態は、`Submission.status` をもとに表示する。
+案件全体の状態は、`Submission#computed_status` のような表示用算出メソッドをもとに表示する。
 
 カテゴリごとの状態は、回答枠の状態をもとに表示する。
 
@@ -281,10 +286,13 @@ AnswerSlot作成
 例:
 
 ```txt
-queued → 判定待ち
+removed → 削除済み
+gone → 画像削除済み
+queued → 判定キュー待ち
 processing → 判定中
-completed → 判定完了
-closed → 終了
+unknown → 判定不能
+answered → 回答済み
+skipped → 対象外
 ```
 
 回答枠の状態は以下のように表示する。

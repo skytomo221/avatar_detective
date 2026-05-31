@@ -1,0 +1,17 @@
+<section class="panel">
+  <h1><%= t("admin.sessions.login") %></h1>
+
+  <%= form_with url: admin_session_path do |form| %>
+    <div>
+      <%= label_tag :login_id, "ログインID" %>
+      <%= text_field_tag :login_id, params[:login_id], required: true %>
+    </div>
+
+    <div>
+      <%= label_tag :password, "パスワード" %>
+      <%= password_field_tag :password, nil, required: true %>
+    </div>
+
+    <%= form.submit t("admin.sessions.login") %>
+  <% end %>
+</section>

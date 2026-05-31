@@ -1,0 +1,19 @@
+<h1>活動ログ</h1>
+
+<table>
+  <thead>
+    <tr><th>ID</th><th>actor</th><th>subject</th><th>action</th><th>created</th><th></th></tr>
+  </thead>
+  <tbody>
+    <% @activity_logs.each do |log| %>
+      <tr>
+        <td><%= log.id %></td>
+        <td><%= log.actor&.display_name || "system" %></td>
+        <td><%= log.subject_type %>#<%= log.subject_id %></td>
+        <td><%= log.action %></td>
+        <td><%= format_datetime(log.created_at) %></td>
+        <td><%= link_to "詳細", admin_activity_log_path(log) %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

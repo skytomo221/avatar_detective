@@ -24,6 +24,21 @@
   </head>
 
   <body>
-    <%= yield %>
+    <header class="public-header">
+      <%= link_to t("app.name"), root_path(locale: I18n.locale), class: "brand" %>
+      <nav><%= locale_switch_links %></nav>
+    </header>
+
+    <main class="page">
+      <% flash.each do |type, message| %>
+        <div class="flash <%= type %>"><%= message %></div>
+      <% end %>
+
+      <%= yield %>
+    </main>
+
+    <footer class="public-footer">
+      <%= link_to t("admin.sessions.login"), admin_login_path(locale: I18n.locale) %>
+    </footer>
   </body>
 </html>

@@ -1,0 +1,31 @@
+<section class="panel">
+  <h1><%= @user.display_name %></h1>
+  <div class="meta-list">
+    <strong>login_id</strong><span><%= @user.login_id %></span>
+    <strong>role</strong><span><%= @user.role %></span>
+    <strong>points</strong><span><%= @user.points %></span>
+    <strong>disabled_at</strong><span><%= format_datetime(@user.disabled_at) %></span>
+  </div>
+  <p>
+    <%= link_to "編集", edit_admin_user_path(@user), class: "button" %>
+    <%= button_to "停止", admin_user_path(@user), method: :delete, class: "danger" %>
+  </p>
+</section>
+
+<section class="panel">
+  <h2>活動ログ</h2>
+  <ul>
+    <% @activity_logs.each do |log| %>
+      <li><%= format_datetime(log.created_at) %> <%= log.action %></li>
+    <% end %>
+  </ul>
+</section>
+
+<section class="panel">
+  <h2>ポイント履歴</h2>
+  <ul>
+    <% @point_transactions.each do |point| %>
+      <li><%= format_datetime(point.created_at) %> <%= point.reason %> <%= point.points %></li>
+    <% end %>
+  </ul>
+</section>

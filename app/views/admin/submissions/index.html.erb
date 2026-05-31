@@ -1,0 +1,48 @@
+<h1>案件一覧</h1>
+
+<div class="panel">
+  <%= form_with url: admin_submissions_path, method: :get do |form| %>
+    <div>
+      <%= form.label :slot_status, "回答枠ステータス" %>
+      <%= form.select :slot_status, [["すべて", ""]] + AnswerSlot.statuses.keys.map { |status| [answer_slot_status_label(status), status] }, selected: params[:slot_status] %>
+    </div>
+    <div>
+      <%= form.label :filter, "フィルタ" %>
+      <%= form.select :filter, [["なし", ""], ["画像削除済み", "image_purged"], ["削除済み", "removed"]], selected: params[:filter] %>
+    </div>
+    <%= form.submit "絞り込む" %>
+  <% end %>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>UUID</th>
+      <th>状態</th>
+      <th>投稿日時</th>
+      <th>完了日時</th>
+      <th>画像削除</th>
+      <th>枠</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @submissions.each do |submission| %>
+      <tr>
+        <td><%= submission.id %></td>
+        <td><%= submission.uuid %></td>
+        <td><%= submission_status_label(submission.computed_status) %></td>
+        <td><%= format_datetime(submission.submitted_at) %></td>
+        <td><%= format_datetime(submission.completed_at) %></td>
+        <td><%= format_datetime(submission.image_purged_at) %></td>
+        <td>
+          <% submission.answer_slots.each do |slot| %>
+            <div><%= answer_category_name(slot.answer_category) %>: <%= answer_slot_status_label(slot.status) %></div>
+          <% end %>
+        </td>
+        <td><%= link_to "詳細", admin_submission_path(submission) %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

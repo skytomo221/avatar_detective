@@ -1,0 +1,110 @@
+<h1>案件 #<%= @submission.id %></h1>
+
+<section class="grid two-column">
+  <div class="panel">
+    <h2>画像</h2>
+    <% if @submission.image.attached? %>
+      <%= image_tag @submission.image, class: "case-image", alt: "submitted image" %>
+    <% else %>
+      <p>画像はありません。</p>
+    <% end %>
+
+    <div class="meta-list">
+      <strong>UUID</strong><span><%= @submission.uuid %></span>
+      <strong>公開URL</strong><span><%= link_to case_url(@submission), case_path(@submission), target: "_blank" %></span>
+      <strong>状態</strong><span><%= submission_status_label(@submission.computed_status) %></span>
+      <strong>投稿日時</strong><span><%= format_datetime(@submission.submitted_at) %></span>
+      <strong>完了日時</strong><span><%= format_datetime(@submission.completed_at) %></span>
+      <strong>画像削除日時</strong><span><%= format_datetime(@submission.image_purged_at) %></span>
+      <strong>削除済み日時</strong><span><%= format_datetime(@submission.removed_at) %></span>
+      <strong>メモ</strong><span><%= simple_format(@submission.note) %></span>
+    </div>
+
+    <div class="grid">
+      <%= button_to "画像を削除", purge_image_admin_submission_path(@submission, reason: "manual"), method: :delete, class: "danger" %>
+      <%= button_to "不適切案件にする", mark_inappropriate_admin_submission_path(@submission, reason: "manual"), method: :patch, class: "danger" %>
+    </div>
+
+    <% if @submission.submission_metadata %>
+      <h2>メタデータ</h2>
+      <div class="meta-list">
+        <strong>VRChat metadata</strong><span><%= @submission.submission_metadata.has_vrchat_metadata %></span>
+        <strong>author</strong><span><%= @submission.submission_metadata.vrchat_author_name %> / <%= @submission.submission_metadata.vrchat_author_id %></span>
+        <strong>world</strong><span><%= @submission.submission_metadata.vrchat_world_name %> / <%= @submission.submission_metadata.vrchat_world_id %></span>
+      </div>
+      <details>
+        <summary>raw metadata</summary>
+        <pre><%= JSON.pretty_generate(@submission.submission_metadata.raw_metadata) %></pre>
+      </details>
+    <% end %>
+  </div>
+
+  <div class="cards">
+    <% @answer_slots.each do |slot| %>
+      <article class="card">
+        <h2><%= answer_category_name(slot.answer_category) %></h2>
+        <p><span class="status"><%= answer_slot_status_label(slot.status) %></span></p>
+        <p>担当: <%= slot.assigned_to&.display_name || "-" %></p>
+
+        <nav>
+          <%= button_to "判定中", mark_processing_admin_answer_slot_path(slot), method: :patch %>
+          <%= button_to "キューへ戻す", requeue_admin_answer_slot_path(slot), method: :patch, class: "secondary" %>
+          <%= button_to "判定不能", mark_unknown_admin_answer_slot_path(slot), method: :patch, class: "secondary" %>
+          <%= button_to "対象外", mark_skipped_admin_answer_slot_path(slot), method: :patch, class: "secondary" %>
+        </nav>
+
+        <h3>回答</h3>
+        <% if slot.answers.any? %>
+          <ul>
+            <% slot.answers.each do |answer| %>
+              <li>
+                <%= answer.target_label.presence && "#{answer.target_label}: " %><%= answer.name %>
+                <%= link_to "編集", edit_admin_answer_path(answer) %>
+                <%= button_to "同意", admin_agreements_path(subject_type: "Answer", subject_id: answer.id), method: :post %>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p>まだ回答はありません。</p>
+        <% end %>
+
+        <%= form_with model: Answer.new, url: admin_answers_path do |form| %>
+          <%= hidden_field_tag :answer_slot_id, slot.id %>
+          <%= form.text_field :target_label, placeholder: "対象ラベル" %>
+          <%= form.text_field :name, placeholder: "回答名", required: true %>
+          <%= form.url_field :url, placeholder: "URL" %>
+          <%= form.number_field :confidence, placeholder: "確信度" %>
+          <%= form.submit "回答追加" %>
+        <% end %>
+
+        <h3>メタデータ候補</h3>
+        <% if slot.metadata_candidates.any? %>
+          <ul>
+            <% slot.metadata_candidates.each do |candidate| %>
+              <li>
+                <%= candidate.name %> (<%= candidate.source %>)
+                <%= button_to "採用", adopt_admin_metadata_candidate_path(candidate), method: :post %>
+                <%= button_to "無視", ignore_admin_metadata_candidate_path(candidate), method: :post, class: "secondary" %>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p>メタデータ候補はありません。</p>
+        <% end %>
+
+        <% if slot.unknown? || slot.skipped? %>
+          <%= button_to "この判断に同意", admin_agreements_path(subject_type: "AnswerSlot", subject_id: slot.id), method: :post %>
+        <% end %>
+      </article>
+    <% end %>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>活動ログ</h2>
+  <ul>
+    <% @activity_logs.each do |log| %>
+      <li><%= format_datetime(log.created_at) %> <%= log.action %></li>
+    <% end %>
+  </ul>
+</section>

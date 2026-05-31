@@ -44,13 +44,13 @@ skipped    → 対象外
 
 `AnswerSlot.status` をカテゴリ別判定状態の正とする。
 
-`Submission.status` は案件全体の大まかな状態を表すが、独立した状態機械としては扱わない。
+MVPでは `submissions.status` カラムは持たない。
 
-`Submission.status` は、紐づく `AnswerSlot.status` から集約される派生状態またはキャッシュとして扱う。
+案件全体の表示用状態は、紐づく `AnswerSlot.status` から都度算出する。
 
 つまり、案件全体の進行状態は `AnswerSlot` 群から判断する。
 
-`Submission.status` を直接人間が自由に変更する運用は避ける。
+案件全体の状態を人間が直接変更する運用は避ける。
 
 ## Status Definitions
 
@@ -136,41 +136,41 @@ end
 案件A / 衣装: 判定不能
 ```
 
-## Submission Status
+## Computed Submission Status
 
-`Submission.status` は案件全体の大まかな状態を表す。
+案件全体の表示用状態は、`Submission#computed_status` のようなメソッドで算出する。
 
-ただし、`Submission.status` はカテゴリ別状態の正ではない。
+`submissions.status` カラムはMVPでは作らない。
 
 カテゴリ別の状態は `AnswerSlot.status` を正とする。
 
-`Submission.status` は、一覧表示や絞り込みのための集約状態として使う。
+一覧表示や公開画面では算出結果を表示する。
 
-`Submission.status` も同じ5状態を使う。
+算出結果は以下の値を使う。
 
-```rb
-class Submission < ApplicationRecord
-  enum :status, {
-    queued: 0,
-    processing: 1,
-    unknown: 2,
-    answered: 3,
-    skipped: 4
-  }
-end
+```txt
+removed
+gone
+processing
+queued
+skipped
+answered
+unknown
 ```
 
-## Submission Status Aggregation
+## Computed Submission Status Aggregation
 
-`Submission.status` は、紐づく `AnswerSlot` の状態から集約する。
+案件全体の表示用状態は、紐づく `AnswerSlot` の状態から集約する。
 
 集約ルールは以下とする。
 
-1. 1つ以上の `AnswerSlot` が `processing` の場合、`Submission.status` は `processing`
-2. 1つ以上の `AnswerSlot` が `queued` の場合、`Submission.status` は `queued`
-3. すべての `AnswerSlot` が `skipped` の場合、`Submission.status` は `skipped`
-4. 1つ以上の `AnswerSlot` が `answered` の場合、`Submission.status` は `answered`
-5. それ以外で、すべての未対象外枠が `unknown` の場合、`Submission.status` は `unknown`
+1. `removed_at` がある場合、`removed`
+2. `image_purged_at` がある場合、`gone`
+3. 1つ以上の `AnswerSlot` が `processing` の場合、`processing`
+4. 1つ以上の `AnswerSlot` が `queued` の場合、`queued`
+5. すべての `AnswerSlot` が `skipped` の場合、`skipped`
+6. 1つ以上の `AnswerSlot` が `answered` の場合、`answered`
+7. それ以外は `unknown`
 
 この集約により、未処理の回答枠が残っている案件は `queued` として扱われる。
 
@@ -351,40 +351,44 @@ MVPでは `model` でも可能としてよいが、将来的にはAdministrator�
 
 ### After any AnswerSlot status change
 
-- `Submission.status` を再集約する
 - すべての `AnswerSlot` が終端状態なら `Submission.completed_at` を設定する
 - 終端状態から再調査に戻った場合は、必要に応じて `Submission.completed_at` を解除する
 
 ## Recompute Example
 
-`Submission.status` の再集約は、概念的には以下のように実装する。
+`Submission.completed_at` の再計算と表示用状態の算出は、概念的には以下のように実装する。
 
 ```rb
 class Submission < ApplicationRecord
   TERMINAL_ANSWER_SLOT_STATUSES = %w[unknown answered skipped].freeze
 
-  def refresh_status_from_answer_slots!
+  def computed_status
+    return :removed if removed_at.present?
+    return :gone if image_purged_at.present?
+
     slots = answer_slots.to_a
 
-    next_status =
-      if slots.any?(&:processing?)
-        :processing
-      elsif slots.any?(&:queued?)
-        :queued
-      elsif slots.all?(&:skipped?)
-        :skipped
-      elsif slots.any?(&:answered?)
-        :answered
-      else
-        :unknown
-      end
+    if slots.any?(&:processing?)
+      :processing
+    elsif slots.any?(&:queued?)
+      :queued
+    elsif slots.all?(&:skipped?)
+      :skipped
+    elsif slots.any?(&:answered?)
+      :answered
+    else
+      :unknown
+    end
+  end
+
+  def refresh_completed_at!
+    slots = answer_slots.to_a
 
     all_terminal = slots.all? do |slot|
       TERMINAL_ANSWER_SLOT_STATUSES.include?(slot.status)
     end
 
     update!(
-      status: next_status,
       completed_at: all_terminal ? (completed_at || Time.current) : nil
     )
   end
@@ -493,7 +497,7 @@ ModelまたはAdministratorは、回答枠ごとに状態を変更できる。
 
 一方で、案件一覧では大まかな状態で絞り込みたい。
 
-そのため、`Submission.status` は `AnswerSlot.status` から集約される派生状態として持つ。
+そのため、案件全体の表示用状態は `AnswerSlot.status` から算出する。
 
 また、状態名は人間による判定作業を表す表現にする。
 
@@ -507,7 +511,7 @@ ModelまたはAdministratorは、回答枠ごとに状態を変更できる。
 
 - カテゴリごとの判定状態を正確に表現できる
 - 「ワールドだけ回答済み」「衣装だけ判定不能」のような状態を扱える
-- 案件一覧では集約された `Submission.status` で絞り込みできる
+- 案件一覧では `AnswerSlot.status` や算出状態で絞り込み・表示できる
 - 状態表示を5種類に統一できる
 - AIではなく人間が判定するサービス方針と状態名が一致する
 - 状態変更を活動ログに記録しやすい
@@ -515,8 +519,8 @@ ModelまたはAdministratorは、回答枠ごとに状態を変更できる。
 
 ### Negative
 
-- `AnswerSlot.status` と `Submission.status` の整合性を保つ必要がある
-- 状態変更時に再集約処理が必要になる
+- `AnswerSlot.status` と `completed_at` の整合性を保つ必要がある
+- 状態変更時に `completed_at` の再計算が必要になる
 - 状態遷移が単純な1カラム管理より複雑になる
 - 複数のModelが同時に状態変更する場合は競合対策が必要になる
 
@@ -525,11 +529,11 @@ ModelまたはAdministratorは、回答枠ごとに状態を変更できる。
 - MVPでは状態を5つに固定する
 - 将来的に承認待ちや差し戻しなどの状態を追加してもよい
 - ただし、状態追加が必要になるまではenumで管理する
-- `Submission.status` は派生状態として扱い、カテゴリごとの正確な状態は `AnswerSlot.status` を見る
+- 案件全体の表示用状態は算出値として扱い、カテゴリごとの正確な状態は `AnswerSlot.status` を見る
 
 ## Alternatives Considered
 
-### Use only Submission.status
+### Use only a Submission status column
 
 案件全体に1つだけ `status` を持たせる案。
 
@@ -612,7 +616,7 @@ AASMなどの状態遷移ライブラリを使う案。
 ただし、MVPでは以下を採用する。
 
 - `AnswerSlot.status` を状態の正とする
-- `Submission.status` は集約状態として扱う
+- 案件全体の表示用状態は算出する
 - 状態は5種類に固定する
 - 状態はRails enumで管理する
 - 状態変更は活動ログに記録する

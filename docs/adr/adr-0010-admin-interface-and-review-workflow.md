@@ -24,7 +24,7 @@ Proposed
 
 ユーザー向けには回答主体を「探偵モデル」と呼ぶが、内部実装では `User.role = model` または `User.role = administrator` として扱う。
 
-既存設計では、`AnswerSlot` がカテゴリごとの判定状態の正であり、`Submission.status` は `AnswerSlot.status` から集約される。
+既存設計では、`AnswerSlot` がカテゴリごとの判定状態の正であり、案件全体の表示用状態は `AnswerSlot.status` から算出される。
 
 また、メタデータ由来の情報は最終回答ではなく `MetadataCandidate` として扱い、ModelまたはAdministratorが確認してから `Answer` に採用する。
 
@@ -562,7 +562,7 @@ MVPでは、詳細なグラフやランキングは必須にしない。
 * 内部ID
 * UUID
 * サムネイルまたは画像有無
-* `Submission.status`
+* 表示用ステータス
 * 投稿日時
 * 完了日時
 * 画像削除日時
@@ -572,7 +572,7 @@ MVPでは、詳細なグラフやランキングは必須にしない。
 
 以下の絞り込みを用意してよい。
 
-* `Submission.status`
+* 表示用ステータス
 * `AnswerSlot.status`
 * 回答カテゴリ
 * メタデータ候補あり
@@ -594,7 +594,7 @@ MVPでは、全文検索や高度なクエリビルダーは必須にしない�
 
 * 投稿画像
 * 公開URL
-* `Submission.status`
+* 表示用ステータス
 * 投稿日時
 * 完了日時
 * 画像削除日時
@@ -718,7 +718,7 @@ ActivityLogを記録する
   ↓
 ポイント対象操作であればPointTransactionを作成する
   ↓
-Submission.statusを再集約する
+Submission.completed_atを再計算する
 ```
 
 Modelは、回答できる場合は `Answer` を作成する。
@@ -879,12 +879,11 @@ MVPでは、候補無視UIは必須ではない。
 * URL
 * 対象ラベル
 * 確信度
-* 内部メモ
 * 表示順
 
-`Answer` の `note` は内部メモとして扱う。
+MVPでは `answers.note` は作らない。
 
-公開画面にそのまま表示しない。
+回答ごとの非公開補足が必要な場合は、`AnswerSlot.note` や `ActivityLog.metadata` に寄せる。
 
 URLを公開する場合は、晒し、個人情報、不適切リンクにつながらないように注意する。
 
@@ -918,7 +917,7 @@ skipped    → 対象外
 * `note` に理由を記録する
 * 活動ログに記録する
 * ポイント対象操作であればポイントを付与する
-* `Submission.status` を再集約する
+* `Submission.completed_at` を再計算する
 
 Administratorが状態変更した場合は、活動ログには記録するが、ポイントは付与しない。
 
@@ -1032,7 +1031,7 @@ Administratorによるポイント手動調整は例外である。
 * `ActivityLog` 作成
 * `PointTransaction` 作成
 * `users.points` 更新
-* `Submission.status` 再集約
+* `Submission.completed_at` 再計算
 
 ただし、Administratorの回答作業では `PointTransaction` と `users.points` 更新を行わない。
 

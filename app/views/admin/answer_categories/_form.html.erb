@@ -1,0 +1,31 @@
+<%= form_with model: [:admin, answer_category] do |form| %>
+  <% if answer_category.errors.any? %>
+    <div class="flash alert"><%= answer_category.errors.full_messages.to_sentence %></div>
+  <% end %>
+
+  <%= form.label :key %>
+  <%= form.text_field :key, required: true %>
+
+  <%= form.label :icon %>
+  <%= form.text_field :icon %>
+
+  <%= form.label :position %>
+  <%= form.number_field :position, required: true %>
+
+  <label>
+    <%= form.check_box :active %>
+    active
+  </label>
+
+  <h2>表示名</h2>
+  <%= form.fields_for :answer_category_names do |name_form| %>
+    <div class="grid">
+      <%= name_form.hidden_field :id %>
+      <%= name_form.label :name, name_form.object.lang %>
+      <%= name_form.hidden_field :lang %>
+      <%= name_form.text_field :name %>
+    </div>
+  <% end %>
+
+  <%= form.submit %>
+<% end %>

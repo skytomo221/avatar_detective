@@ -1,0 +1,28 @@
+<% content_for :title, "通報または削除依頼" %>
+
+<section class="panel">
+  <h1>通報または削除依頼</h1>
+
+  <%= form_with model: [@submission, @abuse_report], url: case_abuse_reports_path(@submission, locale: I18n.locale) do |form| %>
+    <% if @abuse_report.errors.any? %>
+      <div class="flash alert"><%= @abuse_report.errors.full_messages.to_sentence %></div>
+    <% end %>
+
+    <div>
+      <%= form.label :reason, "理由" %>
+      <%= form.select :reason, AbuseReport.reasons.keys.map { |reason| [reason, reason] }, required: true %>
+    </div>
+
+    <div>
+      <%= form.label :body, "補足説明" %>
+      <%= form.text_area :body, rows: 5 %>
+    </div>
+
+    <div>
+      <%= form.label :contact, "任意の連絡先" %>
+      <%= form.text_field :contact %>
+    </div>
+
+    <%= form.submit "送信する" %>
+  <% end %>
+</section>

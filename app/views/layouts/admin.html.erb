@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title><%= content_for(:title) || "Avatar Detective Admin" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body>
+    <header class="admin-header">
+      <%= link_to t("app.name"), admin_dashboard_path(locale: I18n.locale), class: "brand" %>
+      <% if current_user %>
+        <nav>
+          <%= link_to t("admin.nav.dashboard"), admin_dashboard_path(locale: I18n.locale) %>
+          <%= link_to t("admin.nav.submissions"), admin_submissions_path(locale: I18n.locale) %>
+          <%= link_to t("admin.nav.activity_logs"), admin_activity_logs_path(locale: I18n.locale) %>
+          <%= link_to t("admin.nav.point_transactions"), admin_point_transactions_path(locale: I18n.locale) %>
+          <% if current_user.administrator? %>
+            <%= link_to t("admin.nav.users"), admin_users_path(locale: I18n.locale) %>
+            <%= link_to t("admin.nav.answer_categories"), admin_answer_categories_path(locale: I18n.locale) %>
+          <% end %>
+          <%= button_to t("admin.sessions.logout"), admin_session_path, method: :delete, class: "link-button" %>
+        </nav>
+        <div class="admin-user"><%= current_user.display_name %> / <%= current_user.role %> / <%= current_user.points %>pt</div>
+      <% end %>
+    </header>
+
+    <main class="page admin-page">
+      <% flash.each do |type, message| %>
+        <div class="flash <%= type %>"><%= message %></div>
+      <% end %>
+
+      <%= yield %>
+    </main>
+  </body>
+</html>

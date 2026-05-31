@@ -1,0 +1,10 @@
+<section class="panel">
+  <h1>活動ログ #<%= @activity_log.id %></h1>
+  <div class="meta-list">
+    <strong>actor</strong><span><%= @activity_log.actor&.display_name || "system" %></span>
+    <strong>subject</strong><span><%= @activity_log.subject_type %>#<%= @activity_log.subject_id %></span>
+    <strong>action</strong><span><%= @activity_log.action %></span>
+    <strong>created</strong><span><%= format_datetime(@activity_log.created_at) %></span>
+  </div>
+  <pre><%= JSON.pretty_generate(@activity_log.metadata) %></pre>
+</section>

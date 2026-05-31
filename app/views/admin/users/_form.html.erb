@@ -1,0 +1,19 @@
+<%= form_with model: [:admin, user] do |form| %>
+  <% if user.errors.any? %>
+    <div class="flash alert"><%= user.errors.full_messages.to_sentence %></div>
+  <% end %>
+
+  <%= form.label :login_id, "ログインID" %>
+  <%= form.text_field :login_id, required: true %>
+
+  <%= form.label :display_name, "表示名" %>
+  <%= form.text_field :display_name, required: true %>
+
+  <%= form.label :role, "ロール" %>
+  <%= form.select :role, User.roles.keys.map { |role| [role, role] } %>
+
+  <%= form.label :password, "パスワード" %>
+  <%= form.password_field :password, required: user.new_record? %>
+
+  <%= form.submit %>
+<% end %>

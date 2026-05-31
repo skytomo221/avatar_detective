@@ -1,0 +1,7 @@
+<% content_for :title, t("cases.gone_title") %>
+
+<section class="panel">
+  <h1><%= t("cases.gone_title") %></h1>
+  <p>画像の保存期間が終了した、または運営判断により公開を終了した可能性があります。</p>
+  <%= link_to "投稿画面へ戻る", root_path(locale: I18n.locale), class: "button" %>
+</section>

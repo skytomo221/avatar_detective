@@ -48,7 +48,9 @@ MVPでは、金銭報酬ではなく、サービス内のポイントを付与�
 
 `PointTransaction` は、可能な場合は対応する `ActivityLog` に紐づける。
 
-`Agreement` は、可能な場合は対応する `PointTransaction` に紐づける。
+`Agreement` は、同意そのものを記録する。
+
+同意によって発生したポイント履歴は、`PointTransaction.activity_log_id` または `PointTransaction.metadata.agreement_id` から追跡する。
 
 中心構造は以下とする。
 
@@ -68,8 +70,7 @@ PointTransaction
 
 Agreement
   ├─ user: User
-  ├─ subject: polymorphic
-  └─ point_transaction: PointTransaction
+  └─ subject: polymorphic
 ```
 
 活動ログ、ポイント履歴、同意は分ける。
@@ -321,7 +322,6 @@ MVPでは polymorphic な `subject` として管理する。
 - `subject_type`
 - `subject_id`
 - `kind`
-- `point_transaction_id`
 - `created_at`
 - `updated_at`
 
@@ -331,11 +331,9 @@ MVPでは polymorphic な `subject` として管理する。
 
 `kind` は同意種別を表す。
 
-`point_transaction_id` は、同意によって発生したポイント履歴を表す。
+MVPでは `agreements.point_transaction_id` は持たない。
 
-`point_transaction_id` は任意とする。
-
-理由は、同意が後から無効化された場合や、ポイント付与が失敗した場合に記録を残す余地を持たせるためである。
+同意ポイントの履歴は `point_transactions.metadata.agreement_id` または対応する `activity_log_id` から追跡する。
 
 MVPでは、`kind` として以下を想定する。
 
@@ -672,7 +670,6 @@ end
 class Agreement < ApplicationRecord
   belongs_to :user
   belongs_to :subject, polymorphic: true
-  belongs_to :point_transaction, optional: true
 
   enum :kind, {
     answer: 0,
@@ -758,7 +755,6 @@ class CreateAgreements < ActiveRecord::Migration[8.0]
       t.references :user, null: false, foreign_key: true
       t.references :subject, polymorphic: true, null: false
       t.integer :kind, null: false
-      t.references :point_transaction, foreign_key: true
 
       t.timestamps
     end
